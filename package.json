@@ -1,0 +1,16 @@
+{
+  "name": "wipfel",
+  "version": "0.1.0",
+  "description": "Local web UI for branches, worktrees and pull requests",
+  "license": "MIT AND OFL-1.1",
+  "private": true,
+  "type": "module",
+  "bin": "server.mjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

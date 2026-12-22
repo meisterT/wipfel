@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wipfel</title>
+<script src="/theme.js"></script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header id="top">
+  <h1 id="repo">wipfel</h1>
+  <span id="info" role="status">Loading…</span>
+  <nav id="kept" aria-label="Main and release branches"></nav>
+  <button id="deleted" class="link" title="Restore deleted branches and worktrees" hidden></button>
+  <div class="tools">
+    <div class="switch" role="group" aria-label="Filter">
+      <button id="all" aria-pressed="true" title="All branches and review requests">All</button>
+      <button id="folders" aria-pressed="false" title="Branches checked out in a worktree">Worktrees</button>
+    </div>
+    <label class="hidden" for="search">Search</label>
+    <input id="search" type="search" placeholder="Search (/)" autocomplete="off">
+    <button id="refresh" title="Fetch all remotes and update PRs">Refresh</button>
+    <button id="new">New branch</button>
+    <button id="remote" title="Check out a branch that only exists on a remote">Check out</button>
+    <span id="keys"></span>
+    <span id="theme"></span>
+  </div>
+</header>
+<p id="error" class="error" role="alert" hidden></p>
+<main id="main" aria-busy="true">
+  <div class="column"><section data-group="attention"></section><section data-group="review"></section></div>
+  <div class="column"><section data-group="progress"></section><section data-group="done"></section></div>
+  <div class="column"><section data-group="stale"></section></div>
+</main>
+<section id="detail" aria-label="Branch" hidden></section>
+<section id="cleanup" aria-labelledby="cleanup-title" hidden></section>
+<div id="toast" role="status" hidden></div>
+<dialog id="confirm" aria-labelledby="confirm-title"></dialog>
+</body>
+</html>
