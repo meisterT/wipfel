@@ -58,6 +58,8 @@ export async function graphql(dir, query, variables, onMissing = () => {}) {
   return JSON.parse(out).data;
 }
 
+export const mayWrite = repository => ['ADMIN', 'MAINTAIN', 'WRITE'].includes(repository.viewerPermission);
+
 const toPr = node => ({
   number: node.number,
   title: node.title,
@@ -102,7 +104,7 @@ export async function readGithub(repo) {
   const remotes = await run('git', ['remote', '-v'], { cwd: repo.dir });
   const slugs = [...remotes.matchAll(/^(\S+)\t\S*github\.com[:/]([^/\s]+)\/(\S+?)(?:\.git)? \(fetch\)$/gm)];
   const origin = slugs.find(match => match[1] === 'origin') ?? slugs[0];
-  if (!origin) return { remote: null, slug: null, me: null, byItem: new Map(), requested: [] }; // not on GitHub, so there are no pull requests
+  if (!origin) return { remote: null, slug: null, me: null, mayWrite: false, byItem: new Map(), requested: [] }; // not on GitHub, so there are no pull requests
   const [, , owner, name] = origin,
     variables = { owner, name };
   const owners = new Set(slugs.map(match => match[2].toLowerCase()));
@@ -118,7 +120,7 @@ export async function readGithub(repo) {
   const [viewerData] = await Promise.all([
     graphql(
       repo.dir,
-      `query($q: String!, $owner: String!, $name: String!) { viewer { login } repository(owner: $owner, name: $name) { id }
+      `query($q: String!, $owner: String!, $name: String!) { viewer { login } repository(owner: $owner, name: $name) { viewerPermission }
       search(query: $q, type: ISSUE, first: 100) { issueCount nodes { ... on PullRequest { ${PR_FIELDS} } } } }`,
       { ...variables, q: `repo:${owner}/${name} is:pr is:open review-requested:@me` },
       onMissing,
@@ -168,7 +170,15 @@ export async function readGithub(repo) {
     for (const p of open)
       if (repository[`n${p.number}`]) Object.assign(p, toStatus(repository[`n${p.number}`], viewerData.viewer.login));
   });
-  return { remote: origin[1], slug: `${owner}/${name}`, me: viewerData.viewer.login, byItem, requested, missing };
+  return {
+    remote: origin[1],
+    slug: `${owner}/${name}`,
+    me: viewerData.viewer.login,
+    mayWrite: mayWrite(viewerData.repository),
+    byItem,
+    requested,
+    missing,
+  };
 }
 
 // One pull request, for updating the list right after something was done to it.

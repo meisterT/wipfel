@@ -36,7 +36,7 @@ export function toast(text, { bad = false, lasting = false, undo, undoLabel = 'U
   toastBox.hidden = false;
   if (!bad && !lasting) timer = setTimeout(hide, undo ? 15_000 : 5000);
 }
-const hide = () => {
+export const hide = () => {
   clearTimeout(timer);
   toastBox.hidden = true;
 };

@@ -130,6 +130,7 @@ export async function listBranches(dir, { read, token, tools }) {
     localMs,
     totalMs: Date.now() - started,
     me: repo.me,
+    mayWrite: githubData?.mayWrite ?? false,
     tools: tools.map(({ id, label }) => ({ id, label })),
     newFolders: await defaultFolder(repo),
     bases: repo.landed.map(shortName),

@@ -1,10 +1,10 @@
 // The pull request beside the diff: checks, comments, reviews and merging.
 import { perform } from './api.js';
-import { ago, describe, draftBox, drafts, link, loadPart, state, waitUntilIdle } from './detail-state.js';
+import { ago, describe, draftBox, drafts, link, loadPart, openBranch, state, waitUntilIdle } from './detail-state.js';
 import { showInDiff } from './diff.js';
 import { $, count, el, icon } from './dom.js';
 import { markdown } from './markdown.js';
-import { actionButton, ask } from './ui.js';
+import { actionButton, ask, hide as hideToast, toast } from './ui.js';
 
 const CHECK_ICONS = { passed: 'check', failed: 'cross', running: 'clock', skipped: 'same' };
 const REVIEW_LABELS = {
@@ -318,13 +318,12 @@ async function merge(item, pr) {
     BEHIND: `This branch is behind ${pr.base}.`,
     UNSTABLE: 'Some checks failed or are still running.',
   };
+  const ready = pr.approval === 'CHANGES_REQUESTED' ? 'A reviewer requested changes.' : 'All requirements are met.';
   const method = await ask(
     `Merge #${pr.number} into ${pr.base}?`,
     [
       pr.title,
-      pr.merge.clean
-        ? 'All requirements are met.'
-        : (problems[pr.merge.status] ?? 'GitHub is still checking whether this can be merged.'),
+      pr.merge.clean ? ready : (problems[pr.merge.status] ?? 'GitHub is still checking whether this can be merged.'),
     ],
     pr.merge.methods.map(value => ({ value, label: MERGE_LABELS[value] })),
   );
@@ -334,6 +333,21 @@ async function merge(item, pr) {
     { name: item.name, head: pr.head, method },
     { busy: 'Merging…', done: `Merged #${pr.number}`, failed: 'Not merged.' },
   );
+}
+
+// From the list, which may be a little old, so the pull request is read again before asking.
+export async function mergeFromList(item) {
+  let pr;
+  toast(`Checking #${item.pr.number}…`, { lasting: true });
+  try {
+    pr = await loadPart('pr', item);
+  } catch (e) {
+    return toast(e.message, { bad: true });
+  }
+  hideToast();
+  if ($('confirm').open) return;
+  if (pr.merge) merge(item, pr);
+  else openBranch(item.name); // it shows why
 }
 
 // Why it can or can't be merged, before you click.

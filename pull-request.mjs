@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from './git.mjs';
-import { graphql, REVIEW_FIELDS, reviewState } from './github.mjs';
+import { graphql, mayWrite as mayWriteTo, REVIEW_FIELDS, reviewState } from './github.mjs';
 
 // Which files a merge into the target branch would conflict in, as of the last fetch. Null when that can't be told.
 // git writes the merged files while finding out, so those go to a folder of their own and not into the repository.
@@ -214,7 +214,7 @@ export async function readPr(repo, number) {
     checks = (contexts?.nodes ?? []).filter(Boolean).map(toCheck);
   const isOpen = pr.state === 'OPEN',
     isMine = loginOf(pr.author) === viewer.login,
-    mayWrite = ['ADMIN', 'MAINTAIN', 'WRITE'].includes(repository.viewerPermission),
+    mayWrite = mayWriteTo(repository),
     conflicts = isOpen && pr.mergeable === 'CONFLICTING';
   const mayMerge = isOpen && !pr.isDraft && mayWrite && pr.mergeable !== 'CONFLICTING';
   return {
