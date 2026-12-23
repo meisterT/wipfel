@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from './git.mjs';
-import { graphql, mayWrite as mayWriteTo, REVIEW_FIELDS, reviewState } from './github.mjs';
+import { graphql, LATER_FIELDS, mayWrite as mayWriteTo, mergeLater, REVIEW_FIELDS, reviewState } from './github.mjs';
 
 // Which files a merge into the target branch would conflict in, as of the last fetch. Null when that can't be told.
 // git writes the merged files while finding out, so those go to a folder of their own and not into the repository.
@@ -54,6 +54,14 @@ const QUERY = `
         mergeable
         mergeStateStatus
         ${REVIEW_FIELDS}
+        ${LATER_FIELDS}
+        isMergeQueueEnabled
+        mergeQueue {
+          url
+          configuration {
+            mergeMethod
+          }
+        }
         headRefOid
         createdAt
         mergedAt
@@ -216,7 +224,10 @@ export async function readPr(repo, number) {
     isMine = loginOf(pr.author) === viewer.login,
     mayWrite = mayWriteTo(repository),
     conflicts = isOpen && pr.mergeable === 'CONFLICTING';
-  const mayMerge = isOpen && !pr.isDraft && mayWrite && pr.mergeable !== 'CONFLICTING';
+  const later = mergeLater(pr),
+    usesQueue = pr.isMergeQueueEnabled;
+  const mayMerge =
+    isOpen && !later.queue && !later.autoMerge && !pr.isDraft && mayWrite && pr.mergeable !== 'CONFLICTING';
   return {
     number,
     title: pr.title,
@@ -231,13 +242,16 @@ export async function readPr(repo, number) {
     mayFinish: pr.isDraft && (isMine || mayWrite),
     merge: mayMerge
       ? {
-          methods: mergeMethods(repository),
+          methods: usesQueue ? ['queue'] : mergeMethods(repository),
+          queueMethod: usesQueue ? (pr.mergeQueue?.configuration?.mergeMethod.toLowerCase() ?? null) : null,
           clean: ['CLEAN', 'HAS_HOOKS'].includes(pr.mergeStateStatus),
           status: pr.mergeStateStatus,
         }
       : null,
     status: pr.mergeStateStatus,
     approval: reviewState(pr),
+    ...later,
+    queueUrl: httpsUrl(pr.mergeQueue?.url),
     conflicts,
     conflictFiles: conflicts ? await conflictFiles(repo, pr.baseRefName, pr.headRefOid) : null,
     checks,

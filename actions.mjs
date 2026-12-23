@@ -326,14 +326,15 @@ const openPrNumber = item => {
   return String(item.pr.number);
 };
 export async function mergePr(repo, item, { head, method }) {
-  if (!['merge', 'squash', 'rebase'].includes(method)) throw new Error('Unknown merge method');
+  // The merge queue has its own method
+  if (!['merge', 'squash', 'rebase', 'queue'].includes(method)) throw new Error('Unknown merge method');
   if (!/^[0-9a-f]{40,64}$/.test(head)) throw new Error('Unexpected request');
   await gh(repo, [
     'pr',
     'merge',
     openPrNumber(item),
     `--repo=${repo.slug}`,
-    `--${method}`,
+    ...(method === 'queue' ? [] : [`--${method}`]),
     `--match-head-commit=${head}`,
   ]);
 }

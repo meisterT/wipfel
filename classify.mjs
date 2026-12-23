@@ -16,6 +16,17 @@ export function classify(item, { me, now, githubOk = true }) {
   if (statusUnknown) return result('stale', 'question', 'Worktree unreadable', 'git status failed.');
 
   if (pr?.state === 'OPEN') {
+    if (pr.queue?.failed && pr.author === me)
+      return result('attention', 'cross', 'Failed in queue', "The merge queue can't merge this.");
+    if (pr.queue) {
+      const { position, checking } = pr.queue;
+      return result(
+        'review',
+        'clock',
+        `Queued, position ${position}`,
+        `In the merge queue at position ${position}${checking ? ', checks running' : ''}.`,
+      );
+    }
     if (changed) return result(stale ? 'stale' : 'progress', 'pen', '', `Commit ${plural(changed, 'changed file')}.`);
     if (pr.reviewRequested) return result('attention', 'eye', 'Review requested', 'Review this PR.');
     if (pr.author !== me) return result('review', 'eye', `By ${pr.author}`, 'No action needed.');
@@ -34,6 +45,7 @@ export function classify(item, { me, now, githubOk = true }) {
         `Answer ${plural(pr.replies, 'review comment')}.`,
       );
     if (pr.draft) return result(stale ? 'stale' : 'progress', 'pen', 'Draft', 'Draft PR.');
+    if (pr.autoMerge) return result('review', 'clock', 'Auto-merge', 'Merges when all requirements are met.');
     if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED')
       return result('review', 'clock', 'Checks running', 'Waiting for checks.');
     if (pr.review === 'APPROVED') return result('attention', 'check', 'Approved', 'Approved, ready to merge.');

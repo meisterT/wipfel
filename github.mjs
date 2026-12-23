@@ -6,6 +6,17 @@ const PR_FIELDS = `number title url state isDraft headRefName headRefOid created
 export const REVIEW_FIELDS = `reviewDecision
   latestOpinionatedReviews(first: 50, writersOnly: true) { nodes { state author { login } } }
   reviewRequests(first: 50) { nodes { requestedReviewer { ... on User { login } } } }`;
+// How far a merge has got that GitHub does later: in the merge queue, or when all requirements are met.
+export const LATER_FIELDS = 'mergeQueueEntry { state position } autoMergeRequest { enabledAt }';
+export const mergeLater = node => ({
+  queue: node.mergeQueueEntry && {
+    position: node.mergeQueueEntry.position,
+    checking: node.mergeQueueEntry.state === 'AWAITING_CHECKS',
+    failed: node.mergeQueueEntry.state === 'UNMERGEABLE',
+  },
+  autoMerge: Boolean(node.autoMergeRequest),
+});
+
 // GitHub only decides this where the base branch requires reviews. Elsewhere the latest reviews by people with write access
 // count, except from those who were asked to review again.
 export function reviewState(node) {
@@ -18,12 +29,13 @@ export function reviewState(node) {
 }
 
 // What decides whether an open pull request needs something from you
-const STATUS_FIELDS = `${REVIEW_FIELDS} baseRefName mergeable
+const STATUS_FIELDS = `${REVIEW_FIELDS} ${LATER_FIELDS} baseRefName mergeable
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
   reviewThreads(last: 60) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }`;
 // replies: open review comments where someone else had the last word
 const toStatus = (node, me) => ({
   review: reviewState(node),
+  ...mergeLater(node),
   checks: node.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
   base: node.baseRefName,
   conflicts: node.mergeable === 'CONFLICTING',

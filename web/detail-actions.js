@@ -120,6 +120,7 @@ async function openPrForm(item, details) {
 export function nextStep(item) {
   const isOpen = item.pr?.state === 'OPEN';
   if (!item.branch || item.changed || item.group === 'done' || !state.repo.slug) return null;
+  if (item.pr?.queued) return null; // a push would take it out of the merge queue
   if (item.icon === 'check') return state.repo.mayWrite ? { label: 'Merge', run: () => mergeFromList(item) } : null;
   if (isOpen ? item.pr.author !== state.repo.me || !item.pr.newer : item.pr || !item.ahead) return null;
   return {

@@ -500,7 +500,7 @@ test('asks gh for exactly what was clicked, and opens tools in the folder', asyn
   const from = file => JSON.stringify(new URL(file, import.meta.url).href);
   const script = `import * as act from ${from('./actions.mjs')}; import { findTools, openIn } from ${from('./tools.mjs')}; const [repo, item, sha] = JSON.parse(process.argv[1]); const open = { ...item, pr: { number: 3, state: 'OPEN' } };
     const out = [await act.createPr(repo, item, { sha, title: '--web', body: 'hi', base: 'main', draft: true })];
-    await act.mergePr(repo, open, { head: sha, method: 'squash' }); await act.readyPr(repo, open); await act.reviewPr(repo, open, { kind: 'approve', body: '' }); await act.reviewPr(repo, open, { kind: 'request-changes', body: 'no' }); await act.reviewPr(repo, open, { kind: 'comment', body: 'c' }); await act.rerunChecks(repo, open, { runs: ['9'] }); await act.replyToThread(repo, open, { thread: 'PRRT_a-1', body: 'ok' }); await act.resolveThread(repo, open, { thread: 'PRRT_a-1', on: false });
+    await act.mergePr(repo, open, { head: sha, method: 'squash' }); await act.mergePr(repo, open, { head: sha, method: 'queue' }); await act.readyPr(repo, open); await act.reviewPr(repo, open, { kind: 'approve', body: '' }); await act.reviewPr(repo, open, { kind: 'request-changes', body: 'no' }); await act.reviewPr(repo, open, { kind: 'comment', body: 'c' }); await act.rerunChecks(repo, open, { runs: ['9'] }); await act.replyToThread(repo, open, { thread: 'PRRT_a-1', body: 'ok' }); await act.resolveThread(repo, open, { thread: 'PRRT_a-1', on: false });
     for (const bad of [() => act.mergePr(repo, open, { head: sha, method: 'admin' }), () => act.mergePr(repo, item, { head: sha, method: 'merge' }), () => act.rerunChecks(repo, open, { runs: ['--x'] }), () => act.reviewPr(repo, open, { kind: 'comment', body: ' ' }), () => act.replyToThread(repo, open, { thread: 'x', body: ' ' }), () => act.replyToThread(repo, item, { thread: 'x', body: 'b' }), () => act.resolveThread(repo, open, { thread: 'x") {', on: true })]) out.push(await bad().then(() => 'ran', () => 'refused'));
     const tools = await findTools(); await openIn(item, tools.find(t => t.id === 'code')); console.log(JSON.stringify(out));`;
   const out = await new Promise((ok, no) =>
@@ -517,6 +517,7 @@ test('asks gh for exactly what was clicked, and opens tools in the folder', asyn
     [
       `pr|create|--repo=team/app|--head=me:it's;$(x)|--base=main|--title=--web|--body-file=-|--draft|hi`,
       `pr|merge|3|--repo=team/app|--squash|--match-head-commit=${d.sha}|`,
+      `pr|merge|3|--repo=team/app|--match-head-commit=${d.sha}|`,
       'pr|ready|3|--repo=team/app|',
       'pr|review|3|--repo=team/app|--approve|',
       'pr|review|3|--repo=team/app|--request-changes|--body-file=-|no',

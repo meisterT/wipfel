@@ -50,6 +50,19 @@ test('open pull requests go to whoever must act', () => {
   assert.equal(group({ pr: pr({ newer: 2 }) }), 'progress');
   assert.equal(group({ pr: pr({}), worktree: dirty }), 'progress');
 });
+test('the merge queue comes before everything else', () => {
+  const queue = o => ({ position: 3, checking: false, failed: false, ...o });
+  const queued = classify(item({ pr: pr({ review: 'APPROVED', queue: queue({ checking: true }) }) }), ctx);
+  assert.equal(queued.group, 'review');
+  assert.equal(queued.reason, 'Queued, position 3');
+  assert.equal(queued.next, 'In the merge queue at position 3, checks running.');
+  assert.equal(group({ pr: pr({ queue: queue() }), worktree: dirty }), 'review');
+  assert.equal(group({ pr: pr({ author: 'you', reviewRequested: true, queue: queue() }) }), 'review');
+  assert.equal(group({ pr: pr({ queue: queue({ failed: true }) }) }), 'attention');
+  assert.equal(group({ pr: pr({ author: 'you', queue: queue({ failed: true }) }) }), 'review');
+  assert.equal(group({ pr: pr({ review: 'APPROVED', autoMerge: true }) }), 'review');
+  assert.equal(group({ pr: pr({ checks: 'FAILURE', autoMerge: true }) }), 'attention');
+});
 test('reviews count where the branch does not require them', () => {
   const state = (reviews, { decision = null, asked = [] } = {}) =>
     reviewState({

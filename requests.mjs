@@ -32,6 +32,7 @@ export function branchActions(cache) {
   const updatePr = async (name, repo, number) => {
     const pr = await readOnePr(repo, repo.slug, number);
     cache.change(d => d.byItem.set(name, pr));
+    return pr;
   };
   // It has happened by now, so failing to read the PR back is not a failure
   const updatePrOf = (item, repo) => updatePr(item.name, repo, item.pr.number).catch(e => console.error(e));
@@ -92,7 +93,8 @@ export function branchActions(cache) {
     },
     async merge(repo, item, data) {
       await actions.mergePr(repo, item, { head: asText(data.head), method: asText(data.method) });
-      await updatePrOf(item, repo);
+      const pr = await updatePrOf(item, repo);
+      return { merged: pr?.state === 'MERGED', queued: Boolean(pr?.queue), autoMerge: Boolean(pr?.autoMerge) };
     },
     async ready(repo, item) {
       await actions.readyPr(repo, item);

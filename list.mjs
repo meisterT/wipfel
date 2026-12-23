@@ -109,6 +109,7 @@ const toPageItem = (item, id) => ({
     author: item.pr.author,
     newer: item.pr.newer,
     behind: item.pr.behind,
+    queued: Boolean(item.pr.queue),
   },
   group: item.group,
   icon: item.icon,

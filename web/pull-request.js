@@ -311,19 +311,33 @@ function checkSection(item, pr, checks) {
   );
 }
 
-const MERGE_LABELS = { merge: 'Merge', squash: 'Squash and merge', rebase: 'Rebase and merge' };
+const MERGE_LABELS = {
+  merge: 'Merge',
+  squash: 'Squash and merge',
+  rebase: 'Rebase and merge',
+  queue: 'Add to merge queue',
+};
+// GitHub may merge right away, or later.
+function mergeResult(pr, { merged, queued, autoMerge }) {
+  if (merged) return `Merged #${pr.number}`;
+  if (queued) return `Added #${pr.number} to the merge queue`;
+  if (autoMerge) return `#${pr.number} merges when all requirements are met`;
+  return `Asked GitHub to merge #${pr.number}`;
+}
 async function merge(item, pr) {
   const problems = {
     BLOCKED: 'Merging is blocked, probably by a missing review or check.',
     BEHIND: `This branch is behind ${pr.base}.`,
     UNSTABLE: 'Some checks failed or are still running.',
   };
-  const ready = pr.approval === 'CHANGES_REQUESTED' ? 'A reviewer requested changes.' : 'All requirements are met.';
+  const usesQueue = pr.merge.methods.includes('queue'),
+    ready = pr.approval === 'CHANGES_REQUESTED' ? 'A reviewer requested changes.' : 'All requirements are met.';
   const method = await ask(
-    `Merge #${pr.number} into ${pr.base}?`,
+    usesQueue ? `Add #${pr.number} to the merge queue?` : `Merge #${pr.number} into ${pr.base}?`,
     [
       pr.title,
       pr.merge.clean ? ready : (problems[pr.merge.status] ?? 'GitHub is still checking whether this can be merged.'),
+      ...(MERGE_LABELS[pr.merge.queueMethod] ? [`The queue uses "${MERGE_LABELS[pr.merge.queueMethod]}".`] : []),
     ],
     pr.merge.methods.map(value => ({ value, label: MERGE_LABELS[value] })),
   );
@@ -331,7 +345,11 @@ async function merge(item, pr) {
   perform(
     'merge',
     { name: item.name, head: pr.head, method },
-    { busy: 'Merging…', done: `Merged #${pr.number}`, failed: 'Not merged.' },
+    {
+      busy: usesQueue ? 'Adding to the merge queue…' : 'Merging…',
+      done: result => mergeResult(pr, result),
+      failed: usesQueue ? 'Not added to the merge queue.' : 'Not merged.',
+    },
   );
 }
 
@@ -350,8 +368,22 @@ export async function mergeFromList(item) {
   else openBranch(item.name); // it shows why
 }
 
+function queueStatus({ queue, queueUrl }) {
+  let detail = queue.checking ? ', checks running' : '';
+  if (queue.failed) detail = ', cannot be merged';
+  return el(
+    'span',
+    { class: 'merge-status' },
+    icon(queue.failed ? 'cross' : 'clock', 12),
+    el('span', {}, link(queueUrl, 'Merge queue'), `, position ${queue.position}${detail}`),
+  );
+}
+
 // Why it can or can't be merged, before you click.
 function mergeStatus(pr, checks) {
+  if (pr.queue) return queueStatus(pr);
+  if (pr.autoMerge)
+    return el('span', { class: 'merge-status' }, icon('clock', 12), 'Merges when all requirements are met');
   if (pr.state !== 'OPEN' || pr.draft || pr.conflicts || !(pr.merge || pr.mine)) return '';
   const isReady = ['CLEAN', 'HAS_HOOKS'].includes(pr.status) && pr.approval !== 'CHANGES_REQUESTED';
   let checkProblem = null;

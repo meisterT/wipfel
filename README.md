@@ -42,7 +42,7 @@ wipfel only listens on your own machine, and it only answers the user who starte
 
 - **Needs attention**: it's your turn. Someone asked for your review, left a comment or requested changes, a check failed, there are merge conflicts, or your PR is approved.
 - **In progress**: you're still working on it.
-- **In review**: you're waiting for somebody else.
+- **In review**: you're waiting for somebody else, for checks or for the merge queue.
 - **Stale**: nothing happened for 30 days, or the PR was closed, or it was merged but your local branch has commits that weren't part of it. Have a look before you delete these.
 - **Done**: merged or empty. "Clean up" deletes them in one go, after showing you the list.
 
