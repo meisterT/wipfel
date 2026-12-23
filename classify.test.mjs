@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classify } from './classify.mjs';
 import { parseStatus, parseWorktrees, LONG_LIVED } from './git.mjs';
-import { pickPr, guessPrNumber, nameReviewRequests } from './github.mjs';
+import { pickPr, guessPrNumber, nameReviewRequests, reviewState } from './github.mjs';
 
 const now = 1_800_000_000,
   day = 86400,
@@ -49,6 +49,28 @@ test('open pull requests go to whoever must act', () => {
   assert.equal(group({ pr: pr({}) }), 'review');
   assert.equal(group({ pr: pr({ newer: 2 }) }), 'progress');
   assert.equal(group({ pr: pr({}), worktree: dirty }), 'progress');
+});
+test('reviews count where the branch does not require them', () => {
+  const state = (reviews, { decision = null, asked = [] } = {}) =>
+    reviewState({
+      reviewDecision: decision,
+      latestOpinionatedReviews: { nodes: reviews.map(([login, state]) => ({ state, author: login && { login } })) },
+      reviewRequests: { nodes: asked.map(login => ({ requestedReviewer: login ? { login } : {} })) },
+    });
+  assert.equal(state([]), null);
+  assert.equal(state([['ann', 'APPROVED']]), 'APPROVED');
+  assert.equal(
+    state([
+      ['ann', 'APPROVED'],
+      ['bob', 'CHANGES_REQUESTED'],
+    ]),
+    'CHANGES_REQUESTED',
+  );
+  assert.equal(state([['ann', 'DISMISSED']]), null);
+  assert.equal(state([['ann', 'CHANGES_REQUESTED']], { asked: ['ann'] }), null);
+  assert.equal(state([['ann', 'APPROVED']], { asked: ['bob', null] }), 'APPROVED');
+  assert.equal(state([[null, 'APPROVED']], { asked: [null] }), 'APPROVED');
+  assert.equal(state([['ann', 'APPROVED']], { decision: 'REVIEW_REQUIRED' }), 'REVIEW_REQUIRED');
 });
 test('work without a pull request', () => {
   assert.equal(group({ unpushed: 2 }), 'progress');

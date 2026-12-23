@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from './git.mjs';
-import { graphql } from './github.mjs';
+import { graphql, REVIEW_FIELDS, reviewState } from './github.mjs';
 
 // Which files a merge into the target branch would conflict in, as of the last fetch. Null when that can't be told.
 // git writes the merged files while finding out, so those go to a folder of their own and not into the repository.
@@ -53,7 +53,7 @@ const QUERY = `
         baseRefName
         mergeable
         mergeStateStatus
-        reviewDecision
+        ${REVIEW_FIELDS}
         headRefOid
         createdAt
         mergedAt
@@ -237,7 +237,7 @@ export async function readPr(repo, number) {
         }
       : null,
     status: pr.mergeStateStatus,
-    approval: pr.reviewDecision,
+    approval: reviewState(pr),
     conflicts,
     conflictFiles: conflicts ? await conflictFiles(repo, pr.baseRefName, pr.headRefOid) : null,
     checks,

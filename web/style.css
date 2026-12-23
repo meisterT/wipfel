@@ -416,6 +416,9 @@ h2 {
 .row[aria-expanded="true"] {
   background: var(--pale);
 }
+.row.approved {
+  --strong: var(--r);
+}
 .tile {
   flex: none;
   width: 20px;

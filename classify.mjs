@@ -36,7 +36,7 @@ export function classify(item, { me, now, githubOk = true }) {
     if (pr.draft) return result(stale ? 'stale' : 'progress', 'pen', 'Draft', 'Draft PR.');
     if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED')
       return result('review', 'clock', 'Checks running', 'Waiting for checks.');
-    if (pr.review === 'APPROVED') return result('attention', 'check', 'Ready to merge', 'Approved, ready to merge.');
+    if (pr.review === 'APPROVED') return result('attention', 'check', 'Approved', 'Approved, ready to merge.');
     return result('review', 'eye', '', 'Waiting for review.');
   }
 

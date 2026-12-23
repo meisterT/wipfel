@@ -2,12 +2,28 @@
 import { run, mapConcurrently } from './git.mjs';
 
 const PR_FIELDS = `number title url state isDraft headRefName headRefOid createdAt
-  headRepositoryOwner { login } author { login } reviewDecision`;
+  headRepositoryOwner { login } author { login }`;
+export const REVIEW_FIELDS = `reviewDecision
+  latestOpinionatedReviews(first: 50, writersOnly: true) { nodes { state author { login } } }
+  reviewRequests(first: 50) { nodes { requestedReviewer { ... on User { login } } } }`;
+// GitHub only decides this where the base branch requires reviews. Elsewhere the latest reviews by people with write access
+// count, except from those who were asked to review again.
+export function reviewState(node) {
+  if (node.reviewDecision) return node.reviewDecision;
+  const askedAgain = new Set(
+      node.reviewRequests.nodes.map(request => request.requestedReviewer?.login).filter(Boolean),
+    ),
+    states = node.latestOpinionatedReviews.nodes.filter(r => !askedAgain.has(r.author?.login)).map(r => r.state);
+  return ['CHANGES_REQUESTED', 'APPROVED'].find(s => states.includes(s)) ?? null;
+}
+
 // What decides whether an open pull request needs something from you
-const STATUS_FIELDS = `baseRefName mergeable commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+const STATUS_FIELDS = `${REVIEW_FIELDS} baseRefName mergeable
+  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
   reviewThreads(last: 60) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }`;
 // replies: open review comments where someone else had the last word
 const toStatus = (node, me) => ({
+  review: reviewState(node),
   checks: node.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
   base: node.baseRefName,
   conflicts: node.mergeable === 'CONFLICTING',
@@ -53,7 +69,7 @@ const toPr = node => ({
   created: node.createdAt,
   owner: node.headRepositoryOwner?.login ?? null,
   author: node.author?.login ?? 'ghost',
-  review: node.reviewDecision,
+  review: null,
   checks: null,
 });
 

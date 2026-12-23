@@ -339,7 +339,7 @@ async function merge(item, pr) {
 // Why it can or can't be merged, before you click.
 function mergeStatus(pr, checks) {
   if (pr.state !== 'OPEN' || pr.draft || pr.conflicts || !(pr.merge || pr.mine)) return '';
-  const isReady = ['CLEAN', 'HAS_HOOKS'].includes(pr.status);
+  const isReady = ['CLEAN', 'HAS_HOOKS'].includes(pr.status) && pr.approval !== 'CHANGES_REQUESTED';
   let checkProblem = null;
   if (checks.failed.length) checkProblem = 'Check failed';
   else if (checks.running.length) checkProblem = 'Checks running';
@@ -348,8 +348,11 @@ function mergeStatus(pr, checks) {
     BLOCKED: approvalProblem ?? checkProblem ?? 'Merging is blocked',
     BEHIND: `Behind ${pr.base}`,
     UNSTABLE: checkProblem,
+    CLEAN: approvalProblem,
+    HAS_HOOKS: approvalProblem,
   };
-  const text = isReady ? 'Ready to merge' : problems[pr.status];
+  const readyText = pr.approval === 'APPROVED' ? 'Approved, ready to merge' : 'Ready to merge';
+  const text = isReady ? readyText : problems[pr.status];
   if (!text) return '';
   const isWaiting = checks.running.length && !checks.failed.length;
   return el(

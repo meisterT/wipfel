@@ -181,7 +181,7 @@ function rowsFor(item) {
   const row = el(
     'button',
     {
-      class: 'row' + (RECENCY_CLASSES[recency] ?? ''),
+      class: 'row' + (RECENCY_CLASSES[recency] ?? '') + (item.icon === 'check' ? ' approved' : ''),
       'aria-expanded': isOpen,
       'data-name': item.name,
       title: [item.name, summary].filter(Boolean).join('\n'),

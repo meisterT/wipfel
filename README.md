@@ -40,7 +40,7 @@ wipfel only listens on your own machine, and it only answers the user who starte
 
 ## How branches are sorted
 
-- **Needs attention**: it's your turn. Someone asked for your review, left a comment or requested changes, a check failed, there are merge conflicts, or the PR is ready to merge.
+- **Needs attention**: it's your turn. Someone asked for your review, left a comment or requested changes, a check failed, there are merge conflicts, or your PR is approved.
 - **In progress**: you're still working on it.
 - **In review**: you're waiting for somebody else.
 - **Stale**: nothing happened for 30 days, or the PR was closed, or it was merged but your local branch has commits that weren't part of it. Have a look before you delete these.
